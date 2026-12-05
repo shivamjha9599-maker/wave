@@ -1,0 +1,19 @@
+name: Notify release
+on:
+  release:
+    types: [published]
+jobs:
+  push:
+    if: ${{ !github.event.release.prerelease && !github.event.release.draft }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send push
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          URL: ${{ secrets.SUPABASE_URL }}
+          SECRET: ${{ secrets.PUSH_SECRET }}
+        run: |
+          curl -sS -X POST "$URL/functions/v1/send-push" \
+            -H "Content-Type: application/json" \
+            -H "x-push-secret: $SECRET" \
+            -d "$(jq -n --arg tag "$TAG" '{type:"release",tag:$tag}')"
